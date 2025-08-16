@@ -1,0 +1,165 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Catch the Flying Envelope!</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="container">
+    <h1>📬 Catch the Flying Envelope!</h1>
+    <p>Hits: <span id="hits">0</span> | Misses: <span id="misses">0</span> | Score: <span id="percentage">0%</span></p>
+    <div class="game-area" id="gameArea">
+      <div class="envelope-wrapper" id="envelopeWrapper">
+        <div class="envelope" id="envelope"></div>
+      </div>
+    </div>
+    <button id="startBtn">Start Game 🎮</button>
+    <button id="endBtn">End Game ✨</button>
+  </div>
+
+  <div id="confetti-wrapper"></div>
+
+  <div id="reward-envelope" class="hidden">
+    <div class="envelope-large"></div>
+    <p id="reward-message"></p>
+  </div>
+
+  <!-- Audio effects -->
+  <audio id="missSound" src="miss.mp3"></audio>
+  <audio id="rewardSound" src="reward.mp3"></audio>
+
+  <script>
+    const envelope = document.getElementById('envelope');
+    const wrapper = document.getElementById('envelopeWrapper');
+    const hitsDisplay = document.getElementById('hits');
+    const missesDisplay = document.getElementById('misses');
+    const percentageDisplay = document.getElementById('percentage');
+    const startBtn = document.getElementById('startBtn');
+    const endBtn = document.getElementById('endBtn');
+    const gameArea = document.getElementById('gameArea');
+    const confettiWrapper = document.getElementById('confetti-wrapper');
+    const rewardEnvelope = document.getElementById('reward-envelope');
+    const rewardMessage = document.getElementById('reward-message');
+
+    const missSound = document.getElementById('missSound');
+    const rewardSound = document.getElementById('rewardSound');
+
+    // Multiple random hit sounds
+    const hitSounds = ['hit1.mp3', 'hit2.mp3', 'hit3.mp3'];
+
+    let hits = 0;
+    let misses = 0;
+    let speed = 2000;
+    let gameInterval;
+    let envelopeClicked = false;
+
+    function randomPosition() {
+      const side = Math.floor(Math.random() * 4);
+      const maxX = gameArea.clientWidth - wrapper.clientWidth;
+      const maxY = gameArea.clientHeight - wrapper.clientHeight;
+      let pos = {x: 0, y: 0, rotation: 0};
+
+      switch(side) {
+        case 0: pos.x = Math.random() * maxX; pos.y = 0; pos.rotation = Math.random() * 360; break;
+        case 1: pos.x = maxX; pos.y = Math.random() * maxY; pos.rotation = Math.random() * 360; break;
+        case 2: pos.x = Math.random() * maxX; pos.y = maxY; pos.rotation = Math.random() * 360; break;
+        case 3: pos.x = 0; pos.y = Math.random() * maxY; pos.rotation = Math.random() * 360; break;
+      }
+      return pos;
+    }
+
+    function moveEnvelope() {
+      // Count miss if envelope wasn't clicked
+      if (!envelopeClicked) {
+        misses++;
+        missesDisplay.textContent = misses;
+        missSound.play();
+      }
+      envelopeClicked = false;
+
+      const pos = randomPosition();
+      wrapper.style.left = pos.x + 'px';
+      wrapper.style.top = pos.y + 'px';
+      wrapper.style.transform = `rotate(${pos.rotation}deg)`;
+      updatePercentage();
+    }
+
+    function updatePercentage() {
+      const total = hits + misses;
+      const percent = total === 0 ? 0 : Math.round((hits / total) * 100);
+      percentageDisplay.textContent = percent + '%';
+    }
+
+    function createConfetti() {
+      for (let i = 0; i < 30; i++) {
+        const confetti = document.createElement('div');
+        confetti.classList.add('confetti');
+        confetti.style.left = Math.random() * gameArea.clientWidth + 'px';
+        confetti.style.top = Math.random() * gameArea.clientHeight + 'px';
+        confetti.style.backgroundColor = `hsl(${Math.random()*360}, 100%, 60%)`;
+        confetti.style.animationDuration = 1 + Math.random() * 2 + 's';
+        confettiWrapper.appendChild(confetti);
+        setTimeout(() => confetti.remove(), 2000);
+      }
+    }
+
+    function increaseDifficulty() {
+      if (hits % 5 === 0 && speed > 600) {
+        speed -= 200;
+        clearInterval(gameInterval);
+        gameInterval = setInterval(moveEnvelope, speed);
+      }
+    }
+
+    function endGame() {
+      clearInterval(gameInterval);
+      wrapper.style.display = 'none';
+      rewardEnvelope.classList.remove('hidden');
+      const total = hits + misses;
+      const percent = total === 0 ? 0 : Math.round((hits / total) * 100);
+      rewardMessage.textContent = `Hits: ${hits} | Misses: ${misses} | Score: ${percent}% 🌸 You're amazing! 🎉`;
+      rewardSound.play();
+      createConfetti();
+    }
+
+    envelope.addEventListener('click', () => {
+      hits++;
+      hitsDisplay.textContent = hits;
+      envelopeClicked = true;
+
+      // Play random hit sound
+      const randomSound = hitSounds[Math.floor(Math.random() * hitSounds.length)];
+      const audio = new Audio(randomSound);
+      audio.play();
+
+      // Tiny bounce effect on envelope itself
+      envelope.style.transform += " scale(1.2)";
+      setTimeout(() => envelope.style.transform = "rotate(0deg)", 200);
+
+      moveEnvelope();
+      increaseDifficulty();
+    });
+
+    startBtn.addEventListener('click', () => {
+      hits = 0;
+      misses = 0;
+      speed = 2000;
+      hitsDisplay.textContent = hits;
+      missesDisplay.textContent = misses;
+      percentageDisplay.textContent = '0%';
+      envelopeClicked = false;
+      wrapper.style.display = 'block';
+      rewardEnvelope.classList.add('hidden');
+      moveEnvelope();
+      clearInterval(gameInterval);
+      gameInterval = setInterval(moveEnvelope, speed);
+    });
+
+    endBtn.addEventListener('click', () => {
+      endGame();
+    });
+  </script>
+</body>
+</html>
